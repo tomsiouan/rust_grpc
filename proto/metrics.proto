@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package metrics;
+
+message SystemInfo {
+    string name = 1;
+    string kernel_version = 2;
+    string os_version = 3;
+    string host_name = 4;
+}
+
+// CPU metric sent by the daemon
+message CpuMetric {
+    double usage_percent = 1;  // ex: 73.42 (%)
+    uint64 timestamp = 2;      // epoch time (secondes)
+}
+
+message MemoryMetric {
+    uint64 used_bytes = 1;    // used memory in bytes
+    uint64 total_bytes = 2;    // total memory in bytes
+    uint64 timestamp = 3;      // epoch time (secondes)
+}
+
+// Generic message sent by the daemon to the server
+message AgentMessage {
+    string agent_id = 1;       // unique identifier of the daemon
+    CpuMetric cpu = 2;         // CPU metric
+    MemoryMetric memory = 3;   // Memory metric
+}
+
+// Response sent by the server to the daemon
+message Ack {
+    bool success = 1;
+    string message = 2;
+}
+
+service MetricsService {
+    // One-time system info registration
+    rpc SendSystemInfo(SystemInfo) returns (Ack);
+
+    // Bidirectional streaming RPC
+    // The daemon sends metrics continuously,
+    // the server can respond with Ack or instructions.
+    rpc StreamMetrics (stream AgentMessage) returns (stream Ack);
+}
